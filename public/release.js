@@ -19,6 +19,14 @@ function showInstallers(platforms) {
       if (platform === 'windows') link.textContent = 'Windows x64 - Coming soon';
     }
   }
+  const debLink = document.getElementById('linux-deb');
+  const linuxUrl = platforms['linux-x86_64']?.url;
+  if (debLink && typeof linuxUrl === 'string' && linuxUrl.endsWith('.AppImage')) {
+    debLink.href = linuxUrl.replace(/\.AppImage$/, '.deb');
+    debLink.hidden = false;
+  } else if (debLink) {
+    debLink.hidden = true;
+  }
 }
 
 const badge = document.querySelector('span');
