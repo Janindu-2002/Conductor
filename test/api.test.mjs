@@ -7,7 +7,7 @@ const repo = 'example/conductor-releases';
 const url = `https://github.com/${repo}/releases/download/v1.0.0/setup.exe`;
 const manifest = { version: '1.0.0', platforms: { 'windows-x86_64': { url, signature: 'signed' } } };
 
-async function request(t, handler, body = manifest, repository = repo) {
+async function request(t, handler, body = manifest, repository = repo, platform) {
   const old = process.env.GITHUB_RELEASES_REPO;
   t.after(() => {
     if (old === undefined) delete process.env.GITHUB_RELEASES_REPO;
@@ -24,7 +24,7 @@ async function request(t, handler, body = manifest, repository = repo) {
     json(value) { this.body = value; },
     redirect(code, location) { this.code = code; this.location = location; },
   };
-  await handler({}, res);
+  await handler({ query: { platform } }, res);
   assert.equal(fetch.mock.calls[0]?.arguments[0], repository === repo
     ? `https://github.com/${repo}/releases/latest/download/latest.json` : undefined);
   return res;
@@ -63,3 +63,27 @@ for (const origin of ['http://github.com', 'https://github.com.example.org', 'ht
     assert.equal((await request(t, download, body)).code, 503);
   });
 }
+
+const linux = { signature: 'signed-linux', url: url.replace('setup.exe', 'Conductor.AppImage') };
+const both = { ...manifest, platforms: { ...manifest.platforms, 'linux-x86_64': linux } };
+for (const platform of ['windows', 'linux']) {
+  test('dual release redirects ' + platform, async t => {
+    const res = await request(t, download, both, repo, platform);
+    assert.equal(res.code, 302);
+    assert.equal(res.location, both.platforms[platform + '-x86_64'].url);
+  });
+  test('missing ' + platform + ' returns 404', async t => {
+    const partial = structuredClone(both);
+    delete partial.platforms[platform + '-x86_64'];
+    assert.equal((await request(t, download, partial, repo, platform)).code, 404);
+  });
+}
+test('Linux-only manifest works', async t => {
+  const body = { version: '1.0.0', platforms: { 'linux-x86_64': linux } };
+  assert.equal((await request(t, latest, body)).code, 200);
+});
+test('invalid Linux asset rejects the whole manifest', async t => {
+  const body = structuredClone(both);
+  body.platforms['linux-x86_64'].url = 'https://example.com/evil';
+  assert.equal((await request(t, latest, body)).code, 503);
+});

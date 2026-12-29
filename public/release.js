@@ -6,11 +6,27 @@ for (let i = 0; i < 36; i++) {
   score.append(line);
 }
 
+function showInstallers(platforms) {
+  for (const platform of ['windows', 'linux']) {
+    const link = document.getElementById(platform);
+    if (platforms[platform + '-x86_64']) {
+      link.href = '/download?platform=' + platform;
+      link.removeAttribute('aria-disabled');
+      if (platform === 'linux') link.textContent = 'Linux x64 (AppImage)';
+    } else {
+      link.removeAttribute('href');
+      link.setAttribute('aria-disabled', 'true');
+      if (platform === 'windows') link.textContent = 'Windows x64 - Coming soon';
+    }
+  }
+}
+
 const badge = document.querySelector('span');
 const notes = document.querySelector('#notes');
 fetch('/latest.json').then(async response => {
   if (!response.ok) throw new Error();
   const release = await response.json();
+  showInstallers(release.platforms);
   badge.textContent = 'v' + release.version;
   const date = new Date(release.pub_date);
   if (release.pub_date && Number.isFinite(date.getTime())) {
@@ -20,7 +36,5 @@ fetch('/latest.json').then(async response => {
 }).catch(() => {
   badge.textContent = 'Release coming soon';
   notes.textContent = 'Release notes are currently unavailable.';
-  const link = document.querySelector('a');
-  link.removeAttribute('href');
-  link.setAttribute('aria-disabled', 'true');
+  showInstallers({});
 });
