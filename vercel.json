@@ -1,5 +1,5 @@
 {
-  "env": { "GITHUB_RELEASES_REPO": "Janindu-2002/Conductor" },
+  "env": { "FEEDBACK_GITHUB_REPO": "Janindu-2002/conductor-feedback", "GITHUB_RELEASES_REPO": "Janindu-2002/Conductor" },
   "buildCommand": null,
   "outputDirectory": "public",
   "rewrites": [

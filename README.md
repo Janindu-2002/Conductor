@@ -7,3 +7,9 @@
 If the domain differs from `https://conductor-ten-pi.vercel.app`, set `plugins.updater.endpoints` in `packages/desktop/src-tauri/tauri.conf.json` to an array containing the new HTTPS URL ending in `/latest.json` before building the installer. For a single build, use `npm run release:windows -- --repo Janindu-2002/Conductor --endpoint https://YOUR-SITE.vercel.app/latest.json` from the repository root. Already installed versions still check their original endpoint.
 
 Run `node --test test/api.test.mjs` from the repository root. No dependencies or GitHub token are required.
+
+## Private feedback
+
+Create the private repository `Janindu-2002/conductor-feedback`, enable Issues and create the `feedback` label. Set `FEEDBACK_GITHUB_TOKEN` as a sensitive production variable in Vercel, then redeploy. Use a fine-grained GitHub PAT restricted to that private repository with Issues: Read and write. Never put the PAT in Git or the desktop app. `FEEDBACK_GITHUB_REPO` in vercel.json must point to the same private repository.
+
+POST /api/feedback accepts up to 2048 bytes of JSON and creates one issue per accepted report. The per-instance limit is 30 requests per minute. Missing credentials return 503. Fingerprints group identical reports and do not authenticate senders.
